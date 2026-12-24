@@ -291,6 +291,16 @@ export function tabIndexOrFirst(
   const index = tabs.findIndex((tab) => tab.path === '/' + tabKey);
   return index === -1 ? 0 : index;
 }
+
+export type HiddenTabs = readonly string[];
+
+export function getVisibleTabs<T extends { path: string }>(
+  tabs: readonly T[],
+  hiddenTabs: HiddenTabs
+): T[] {
+  return tabs.filter((tab) => !hiddenTabs.includes(tab.path));
+}
+
 export function getPaths(path: string, hasBottomTabs: boolean) {
   const paths = splitPath(path);
   // 0 = rootKey

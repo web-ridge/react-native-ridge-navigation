@@ -5,11 +5,13 @@ import BottomTab from './BottomTabWeb';
 import OptimizedContext from '../contexts/OptimizedContext';
 import {
   getBreakingPointFromRoot,
+  getVisibleTabs,
   useAboveBreakingPoint,
 } from '../navigationUtils';
 import useCurrentRoot from '../useCurrentRoot';
 import BottomTabIndexContext from '../contexts/BottomTabIndexContext';
 import BottomTabBadgesContext from '../contexts/BottomTabBadgesContext';
+import RidgeNavigationContext from '../contexts/RidgeNavigationContext';
 
 function BottomTabsWrapperWeb({ children }: { children: any }) {
   const { currentRoot } = useCurrentRoot();
@@ -56,6 +58,7 @@ export function OriginalBottomTabs({
 }) {
   const { currentRoot } = useCurrentRoot();
   const { theme } = React.useContext(OptimizedContext);
+  const { hiddenTabs } = React.useContext(RidgeNavigationContext);
   const { badges } = React.useContext(BottomTabBadgesContext);
   const { bottomTabIndex } = React.useContext(BottomTabIndexContext);
 
@@ -78,13 +81,13 @@ export function OriginalBottomTabs({
         {currentRoot?.components?.start ? (
           <currentRoot.components.start orientation={orientation} />
         ) : null}
-        {currentRoot.children.map((child, index) => (
+        {getVisibleTabs(currentRoot.children, hiddenTabs).map((child) => (
           <BottomTab
             orientation={orientation}
             aboveDrawerBreakingPoint={aboveDrawerBreakingPoint}
             key={child.path}
             bottomTab={child}
-            isSelected={bottomTabIndex === index}
+            isSelected={bottomTabIndex === currentRoot.children.indexOf(child)}
             count={badges[child.path]}
           />
         ))}

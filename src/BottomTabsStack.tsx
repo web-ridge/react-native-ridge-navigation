@@ -3,6 +3,7 @@ import {
   getScreenKey,
   type RootChildBottomTabs,
   getSharedElementsForState,
+  getVisibleTabs,
 } from './navigationUtils';
 
 import * as React from 'react';
@@ -33,6 +34,7 @@ export default function BottomTabsStack() {
   const {
     theme: { bottomBar: bottomTheme },
   } = React.useContext(OptimizedContext);
+  const { hiddenTabs } = React.useContext(RidgeNavigationContext);
   const { badges } = React.useContext(BottomTabBadgesContext);
   React.useContext(BottomTabRefreshContext);
 
@@ -58,6 +60,13 @@ export default function BottomTabsStack() {
   }
 
   const NativeAccessory = root.components?.nativeAccessory;
+  // `bottomTabIndex` counts every tab of the root; the native bar only knows
+  // the visible ones.
+  const visibleTabs = getVisibleTabs(root.children, hiddenTabs);
+  const shownTabIndex = Math.max(
+    0,
+    visibleTabs.indexOf(root.children[activeTabIndex]!)
+  );
 
   return (
     <>
@@ -65,8 +74,10 @@ export default function BottomTabsStack() {
         primary={true}
         bottomTabs={true}
         labelVisibilityMode="labeled"
-        tab={bottomTabIndex}
-        onChangeTab={setBottomTabIndex}
+        tab={shownTabIndex}
+        onChangeTab={(shown: number) =>
+          setBottomTabIndex(root.children.indexOf(visibleTabs[shown]!))
+        }
         rippleColor={bottomTheme.rippleColor}
         unselectedTintColor={bottomTheme.textColor}
         barTintColor={bottomTheme.backgroundColor}
@@ -75,7 +86,8 @@ export default function BottomTabsStack() {
         scrollsToTop={bottomTheme.scrollsToTop}
         preventFouc={true}
       >
-        {root.children.map((tab, index) => {
+        {visibleTabs.map((tab) => {
+          const index = root.children.indexOf(tab);
           return (
             <NativeTabBarItem
               key={tab.path}

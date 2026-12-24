@@ -1,8 +1,14 @@
-import type { BaseScreen, Root } from './navigationUtils';
+import {
+  getVisibleTabs,
+  type BaseScreen,
+  type HiddenTabs,
+  type Root,
+} from './navigationUtils';
 
 export type RootPreloadOptions = {
   includeInitialTab?: boolean;
   includeAllTabs?: boolean;
+  hiddenTabs?: HiddenTabs;
 };
 
 /**
@@ -16,7 +22,9 @@ export function getRootPreloadScreens(
 ): BaseScreen[] {
   if (root.type === 'bottomTabs') {
     if (options.includeAllTabs) {
-      return root.children.map((tab) => tab.child);
+      return getVisibleTabs(root.children, options.hiddenTabs ?? []).map(
+        (tab) => tab.child
+      );
     }
     const initialScreen = root.children[0]?.child;
     return options.includeInitialTab && initialScreen ? [initialScreen] : [];

@@ -1,6 +1,11 @@
 import * as React from 'react';
 import type { StateNavigator } from 'navigation';
-import type { BaseScreen, FluentParams, Root } from '../navigationUtils';
+import type {
+  BaseScreen,
+  FluentParams,
+  HiddenTabs,
+  Root,
+} from '../navigationUtils';
 import type { Theme } from '../theme';
 import type { FluentScreen } from '../navigationUtils';
 
@@ -42,6 +47,7 @@ const RidgeNavigationContext = React.createContext<{
   screens: BaseScreen[];
   rootNavigator: StateNavigator;
   navigationRoot: Root;
+  hiddenTabs: HiddenTabs;
   preloadedCache: Record<string, any>;
   /** Path → when it was last preloaded (ms since epoch). */
   preloadedAt: Record<string, number>;

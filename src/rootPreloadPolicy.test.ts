@@ -10,7 +10,10 @@ describe('getRootPreloadScreens', () => {
   const content = screen('/content');
   const bottomTabs = {
     type: 'bottomTabs',
-    children: [studio, pipeline, content].map((child) => ({ child })),
+    children: [studio, pipeline, content].map((child) => ({
+      path: child.path,
+      child,
+    })),
   } as unknown as Root[string];
 
   it('keeps web bottom-tab preloading route-aware', () => {
@@ -21,5 +24,14 @@ describe('getRootPreloadScreens', () => {
     expect(getRootPreloadScreens(bottomTabs, { includeAllTabs: true })).toEqual(
       [studio, pipeline, content]
     );
+  });
+
+  it('leaves the data of a hidden tab alone', () => {
+    expect(
+      getRootPreloadScreens(bottomTabs, {
+        includeAllTabs: true,
+        hiddenTabs: ['/pipeline'],
+      })
+    ).toEqual([studio, content]);
   });
 });

@@ -10,6 +10,8 @@ import {
   getRootKeyFromPath,
   getScreenKey,
   getSharedElementsForState,
+  getVisibleTabs,
+  type HiddenTabs,
   makeVariablesNavigationFriendly,
   type Root,
   type RootChildBottomTabs,
@@ -38,6 +40,8 @@ import { getPreloadReady } from './Preloader';
 import { whenAllReady } from './screenReadiness';
 import { NavigationTransitionProvider } from './navigationTransition';
 
+const NO_HIDDEN_TABS: HiddenTabs = [];
+
 export default function NavigationProvider<ScreenItems extends BaseScreen[]>({
   screens,
   navigationRoot,
@@ -47,6 +51,7 @@ export default function NavigationProvider<ScreenItems extends BaseScreen[]>({
   initialRootKey,
   basePath,
   pendingMs,
+  hiddenTabs = NO_HIDDEN_TABS,
 }: {
   screens: ScreenItems;
   navigationRoot: Root;
@@ -61,6 +66,12 @@ export default function NavigationProvider<ScreenItems extends BaseScreen[]>({
    * shows its own Suspense fallback. Default 1000 ms.
    */
   pendingMs?: number;
+  /**
+   * Paths of bottom tabs that belong to the root but are not shown now. A tab
+   * can appear or disappear while the app runs without the provider remounting,
+   * so every other tab keeps its stack. Links into a hidden tab still work.
+   */
+  hiddenTabs?: HiddenTabs;
 }) {
   const { setGoToUrl, goToUrl, initialDefaultUrl } = useNavigationUrl({
     navigationRoot,
@@ -139,6 +150,11 @@ export default function NavigationProvider<ScreenItems extends BaseScreen[]>({
     [preloadElement]
   );
 
+  // Read through a ref: the navigator must outlive a tab appearing or leaving.
+  const hiddenTabsRef = React.useRef(hiddenTabs);
+  hiddenTabsRef.current = hiddenTabs;
+  const preloadedRootKeys = React.useRef(new Set<string>());
+
   const preloadRoot = React.useCallback(
     (rootKey: string) => {
       const root = navigationRoot[rootKey];
@@ -149,10 +165,12 @@ export default function NavigationProvider<ScreenItems extends BaseScreen[]>({
         );
         return;
       }
+      preloadedRootKeys.current.add(rootKey);
       getRootPreloadScreens(root, {
         // Native tab stacks mount eagerly. Preload every root screen before
         // those mounted scenes read their route data; web remains URL-aware.
         includeAllTabs: root.type === 'bottomTabs' && Platform.OS !== 'web',
+        hiddenTabs: hiddenTabsRef.current,
       }).forEach((screen) => {
         preloadElement(screen);
         preloadScreen(screen, {});
@@ -244,6 +262,19 @@ export default function NavigationProvider<ScreenItems extends BaseScreen[]>({
       .flat();
     return new StateNavigator(navigators, getHistoryManager(basePath));
   }, [SuspenseContainer, basePath, navigationRoot, preloadRoot, screens]);
+
+  React.useEffect(() => {
+    if (Platform.OS === 'web') return;
+    for (const rootKey of preloadedRootKeys.current) {
+      const root = navigationRoot[rootKey];
+      if (root?.type !== 'bottomTabs') continue;
+      for (const { child } of getVisibleTabs(root.children, hiddenTabs)) {
+        if (preloadedCache.current[generatePath(child.path, {})]) continue;
+        preloadElement(child);
+        preloadScreen(child, {});
+      }
+    }
+  }, [hiddenTabs, navigationRoot, preloadElement, preloadScreen]);
 
   const preloadLink = React.useCallback(
     (url: string) => {
@@ -393,6 +424,7 @@ export default function NavigationProvider<ScreenItems extends BaseScreen[]>({
         screens,
         rootNavigator,
         navigationRoot,
+        hiddenTabs,
         preloadedCache: preloadedCache.current,
         preloadedAt: preloadedAt.current,
         whenScreenReady,

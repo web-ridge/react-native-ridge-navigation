@@ -485,6 +485,14 @@ If you want to deep link into a bottom tab or other screen you can use the fluen
   usePreloadResult // e.g. usePreloadResult(routes.PostScreen)
 ```
 
+## Show or hide a bottom tab while the app runs
+
+Bottom tabs that come and go while the app runs (a module the user switches on or off) stay in the root and are listed in `hiddenTabs`. The provider does not remount, so every other tab keeps its stack:
+
+```tsx
+<NavigationProvider hiddenTabs={showMoney ? [] : [BottomRoots.Money.path]} {...}>
+```
+
 ## Do global stuff like updating badge
 
 If you want to use a component globally with the navigation context pass them as children of the NavigationProvider
