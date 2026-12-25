@@ -230,7 +230,14 @@ export default function Link<T extends BaseScreen>({
         };
 
   if (skipLinkBehaviourIfPressIsDefined && onCustomPress) {
-    children({ onPress: onCustomPress });
+    return children({
+      onPress: onCustomPress,
+      onPressIn: onPressInExternal,
+      onHoverIn: onHoverInExternal,
+      onHoverOut: onHoverOutExternal,
+      onFocus: onFocusExternal,
+      onBlur: onBlurExternal,
+    });
   }
 
   return children(childrenProps);

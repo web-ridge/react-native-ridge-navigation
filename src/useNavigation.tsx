@@ -1,4 +1,5 @@
 import { buildReplaceUrl, isPaneNavigatorProxy } from './replaceUrl';
+import { findParentScreen } from './parentScreen';
 import * as React from 'react';
 import {
   type BaseScreen,
@@ -92,6 +93,14 @@ export default function useNavigation() {
 
       if (stateNavigator.canNavigateBack(distance)) {
         stateNavigator.navigateBack(distance);
+        return;
+      }
+      const parent =
+        Platform.OS === 'web' && !isPaneNavigatorProxy(stateNavigator)
+          ? findParentScreen(stateNavigator)
+          : null;
+      if (parent) {
+        stateNavigator.navigate(parent.key, parent.params, 'replace');
       } else {
         console.log('can not navigate back');
       }
