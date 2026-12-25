@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { NavigationContext } from 'navigation-react';
 import { StateNavigator } from 'navigation';
+import { isLinkIntoTab, tabLinkTrail } from './tabLinkTrail';
 import RidgeNavigationContext from '../contexts/RidgeNavigationContext';
 
 export function useBottomTabsStateNavigator(startKey: string) {
@@ -17,36 +18,26 @@ export function useBottomTabsStateNavigator(startKey: string) {
     })()
   );
   React.useEffect(() => {
-    const isCurrentBottomTabs = goToUrl?.startsWith('/' + startKey);
+    if (!goToUrl || !isLinkIntoTab(goToUrl, startKey)) return undefined;
 
-    if (goToUrl && isCurrentBottomTabs) {
-      const parsedRootUrl = navigator.current.parseLink(goToUrl);
-      let fluentBottomNavigator = navigator.current.fluent(false);
-      const crumbs = [...parsedRootUrl.crumbs];
-      if (crumbs.length === 0) {
-        return undefined;
-      }
+    const steps = tabLinkTrail(
+      () => navigator.current.parseLink(goToUrl),
+      startKey
+    );
+    const alreadyThere =
+      steps.length === 0 &&
+      navigator.current.stateContext.state?.key === startKey;
+    if (alreadyThere) return undefined;
 
-      fluentBottomNavigator = fluentBottomNavigator.navigate(startKey);
-      crumbs.forEach((crumb) => {
-        fluentBottomNavigator = fluentBottomNavigator.navigate(
-          crumb.state.key,
-          crumb.data
-        );
-      });
-
-      fluentBottomNavigator = fluentBottomNavigator.navigate(
-        parsedRootUrl.state.key,
-        parsedRootUrl.data
-      );
-
-      // we need to wait till bottom tab is switched
-      const timerId = setTimeout(() => {
-        navigator.current.navigateLink(fluentBottomNavigator.url);
-      }, 50);
-      return () => clearTimeout(timerId);
-    }
-    return undefined;
+    const { url } = steps.reduce(
+      (trail, { key, data }) => trail.navigate(key, data),
+      navigator.current.fluent(false).navigate(startKey)
+    );
+    // we need to wait till bottom tab is switched
+    const timerId = setTimeout(() => {
+      navigator.current.navigateLink(url);
+    }, 50);
+    return () => clearTimeout(timerId);
   }, [goToUrl, startKey]);
 
   return navigator.current;

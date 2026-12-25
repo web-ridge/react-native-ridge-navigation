@@ -6,7 +6,8 @@ import {
   getScreenKey,
   type RootValue,
 } from './navigationUtils';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
+import { deepLinkPath } from './url';
 
 function withoutBasePath(
   url: string | undefined,
@@ -49,6 +50,16 @@ export function useNavigationUrl({
   React.useEffect(() => {
     setGoToUrl(initialUrl);
   }, [initialUrl]);
+  // A second link to the same screen leaves the URL above unchanged, so native
+  // also follows the event itself.
+  React.useEffect(() => {
+    if (Platform.OS === 'web') return undefined;
+    const subscription = Linking.addEventListener('url', ({ url }) => {
+      const path = deepLinkPath(url);
+      if (path) setGoToUrl(path);
+    });
+    return () => subscription.remove();
+  }, []);
   React.useEffect(() => {
     if (goToUrl) {
       // reset goToUrl after it has been handled, so we can handle new deep links
