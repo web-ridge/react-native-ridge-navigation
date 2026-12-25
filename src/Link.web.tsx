@@ -232,11 +232,11 @@ export default function Link<T extends BaseScreen>({
   if (skipLinkBehaviourIfPressIsDefined && onCustomPress) {
     return children({
       onPress: onCustomPress,
-      onPressIn: onPressInExternal,
-      onHoverIn: onHoverInExternal,
-      onHoverOut: onHoverOutExternal,
-      onFocus: onFocusExternal,
-      onBlur: onBlurExternal,
+      onPressIn: onPressInExternal ?? undefined,
+      onHoverIn: onHoverInExternal ?? undefined,
+      onHoverOut: onHoverOutExternal ?? undefined,
+      onFocus: onFocusExternal ?? undefined,
+      onBlur: onBlurExternal ?? undefined,
     });
   }
 
