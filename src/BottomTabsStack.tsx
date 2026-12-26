@@ -1,6 +1,5 @@
 import {
   type BottomTabType,
-  getScreenKey,
   type RootChildBottomTabs,
   getSharedElementsForState,
   getVisibleTabs,
@@ -145,8 +144,7 @@ const TabBarItemStack = React.memo(
     rootKey: string;
     nativeAccessory?: React.ComponentType;
   }) => {
-    const start = getScreenKey(rootKey, tab);
-    const navigator = useBottomTabsStateNavigator(start);
+    const navigator = useBottomTabsStateNavigator(rootKey, tab);
     const {
       theme: { layout },
     } = React.useContext(RidgeNavigationContext);

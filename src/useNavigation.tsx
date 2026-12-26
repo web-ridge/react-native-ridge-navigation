@@ -60,7 +60,7 @@ export default function useNavigation() {
   const fullScreenPush = useFullScreenPush();
 
   const { currentRootKey, currentRoot } = useCurrentRoot();
-  const { getCurrentTab, switchToTab } = useBottomTabActions();
+  const { getCurrentTab, openInOtherTab } = useBottomTabActions();
 
   const preload = React.useCallback(
     async <T extends BaseScreen>(
@@ -183,6 +183,21 @@ export default function useNavigation() {
     [stateNavigator, navigateWhenReady]
   );
 
+  // The tab part of a screen key on this navigator. On web that is the tab the
+  // caller asks for. A native stack belongs to one tab, or to a split pane that
+  // knows no tabs, so there it is the stack's own tab.
+  const getKeyTab = React.useCallback(
+    (toBottomTab: BottomTabType | undefined) => {
+      if (Platform.OS === 'web') {
+        return toBottomTab || getCurrentTab();
+      }
+      return currentRoot?.type === 'bottomTabs'
+        ? getCurrentTab() || toBottomTab
+        : undefined;
+    },
+    [currentRoot, getCurrentTab]
+  );
+
   const innerNavigate = React.useCallback(
     <T extends BaseScreen>(
       screen: T,
@@ -191,14 +206,15 @@ export default function useNavigation() {
       historyAction?: 'add' | 'replace' | 'none'
     ) => {
       navigateWhenReady(screen, params, options, () => {
-        // on web, it works based on url but on mobile it also updates the
-        // selected bottom tab index.
-        if (options?.toBottomTab && Platform.OS !== 'web') {
-          switchToTab(options.toBottomTab);
+        if (
+          options?.toBottomTab &&
+          openInOtherTab(options.toBottomTab, screen, params)
+        ) {
+          return;
         }
         const screenKey = getScreenKey(
           currentRootKey!,
-          options?.toBottomTab || getCurrentTab(),
+          getKeyTab(options?.toBottomTab),
           screen.path
         );
         stateNavigator.navigate(screenKey, params, historyAction);
@@ -206,10 +222,10 @@ export default function useNavigation() {
     },
     [
       currentRootKey,
-      getCurrentTab,
+      getKeyTab,
       stateNavigator,
       navigateWhenReady,
-      switchToTab,
+      openInOtherTab,
     ]
   );
 
@@ -236,14 +252,15 @@ export default function useNavigation() {
       params: ExtractRouteParams<T['path']>,
       options?: NavigateOptions
     ) => {
-      // on web, it works based on url but on mobile it also updates the
-      // selected bottom tab index.
-      if (options?.toBottomTab && Platform.OS !== 'web') {
-        switchToTab(options.toBottomTab);
+      if (
+        options?.toBottomTab &&
+        openInOtherTab(options.toBottomTab, screen, params)
+      ) {
+        return;
       }
       const screenKey = getScreenKey(
         currentRootKey!,
-        options?.toBottomTab || getCurrentTab(),
+        getKeyTab(options?.toBottomTab),
         screen.path
       );
       // Split views proxy `navigate()` so the selected detail remains a pure
@@ -269,7 +286,7 @@ export default function useNavigation() {
         'replace'
       );
     },
-    [currentRootKey, getCurrentTab, stateNavigator, switchToTab]
+    [currentRootKey, getKeyTab, openInOtherTab, stateNavigator]
   );
 
   const replace = React.useCallback(

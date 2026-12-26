@@ -27,7 +27,7 @@ import {
   type SelectionHistory,
 } from './selectionHistory';
 import useCurrentRoot from './useCurrentRoot';
-import useBottomTabIndex from './useBottomTabIndex';
+import useBottomTabIndex, { useIsInShownTab } from './useBottomTabIndex';
 import {
   createNormalRoot,
   generatePath,
@@ -670,6 +670,7 @@ function WideSplitView({
     [outerOptimized, detailNavigator, masterNavigator]
   );
 
+  const isInShownTab = useIsInShownTab(mainNavigator);
   // The detail pane's stack is invisible to the Android system back button,
   // so handle it here before letting the main stack take over.
   React.useEffect(() => {
@@ -679,6 +680,9 @@ function WideSplitView({
     const subscription = BackHandler.addEventListener(
       'hardwareBackPress',
       () => {
+        if (!isInShownTab()) {
+          return false;
+        }
         // selectionParam mode: the selection lives on the MAIN navigator's
         // history, so step IT back (the pane re-derives from the URL). Popping
         // the pane directly would just be undone by the URL-mirror effect.
@@ -706,7 +710,7 @@ function WideSplitView({
       }
     );
     return () => subscription.remove();
-  }, [detailNavigator, selectionParam, mainNavigator]);
+  }, [isInShownTab, detailNavigator, selectionParam, mainNavigator]);
 
   const renderPlaceholder = () => detailPlaceholderRef.current ?? null;
 

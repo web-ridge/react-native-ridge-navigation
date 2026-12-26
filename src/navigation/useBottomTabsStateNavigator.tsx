@@ -1,11 +1,41 @@
 import * as React from 'react';
 import { NavigationContext } from 'navigation-react';
 import { StateNavigator } from 'navigation';
-import { isLinkIntoTab, tabLinkTrail } from './tabLinkTrail';
+import { isLinkIntoTab, tabLinkTrail, tabPushTrail } from './tabLinkTrail';
+import type { Step } from './tabLinkTrail';
 import RidgeNavigationContext from '../contexts/RidgeNavigationContext';
+import { BottomTabActionsContext } from '../contexts/BottomTabIndexContext';
+import {
+  type BaseScreen,
+  type BottomTabType,
+  getScreenKey,
+} from '../navigationUtils';
 
-export function useBottomTabsStateNavigator(startKey: string) {
+// The native bar has to switch tabs before the tab's stack changes.
+const tabSwitchMs = 50;
+
+function openStack({ stateContext }: StateNavigator): Step[] {
+  const { crumbs, data, state } = stateContext;
+  return [
+    ...crumbs.map((crumb) => ({ key: crumb.state.key, data: crumb.data })),
+    { key: state.key, data },
+  ];
+}
+
+function trailUrl(navigator: StateNavigator, trail: Step[]) {
+  return trail.reduce(
+    (link, { key, data }) => link.navigate(key, data),
+    navigator.fluent(false)
+  ).url;
+}
+
+export function useBottomTabsStateNavigator(
+  rootKey: string,
+  tab: BottomTabType
+) {
+  const startKey = getScreenKey(rootKey, tab);
   const { goToUrl } = React.useContext(RidgeNavigationContext);
+  const { registerTabStack } = React.useContext(BottomTabActionsContext);
   const { stateNavigator } = React.useContext(NavigationContext);
 
   const navigator = React.useRef(
@@ -29,16 +59,38 @@ export function useBottomTabsStateNavigator(startKey: string) {
       navigator.current.stateContext.state?.key === startKey;
     if (alreadyThere) return undefined;
 
-    const { url } = steps.reduce(
-      (trail, { key, data }) => trail.navigate(key, data),
-      navigator.current.fluent(false).navigate(startKey)
-    );
-    // we need to wait till bottom tab is switched
+    const url = trailUrl(navigator.current, [{ key: startKey }, ...steps]);
     const timerId = setTimeout(() => {
       navigator.current.navigateLink(url);
-    }, 50);
+    }, tabSwitchMs);
     return () => clearTimeout(timerId);
   }, [goToUrl, startKey]);
+
+  React.useEffect(() => {
+    let timerId: ReturnType<typeof setTimeout> | undefined;
+    const unregister = registerTabStack(
+      tab.path,
+      (screen: BaseScreen, params: any) => {
+        const url = trailUrl(
+          navigator.current,
+          tabPushTrail(
+            openStack(navigator.current),
+            startKey,
+            getScreenKey(rootKey, tab, screen.path),
+            params
+          )
+        );
+        clearTimeout(timerId);
+        timerId = setTimeout(() => {
+          navigator.current.navigateLink(url);
+        }, tabSwitchMs);
+      }
+    );
+    return () => {
+      clearTimeout(timerId);
+      unregister();
+    };
+  }, [registerTabStack, rootKey, startKey, tab]);
 
   return navigator.current;
 }

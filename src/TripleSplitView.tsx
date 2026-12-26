@@ -19,7 +19,7 @@ import FullScreenPushContext from './contexts/FullScreenPushContext';
 import SplitPaneContext from './contexts/SplitPaneContext';
 import useLatest from './useLatest';
 import useCurrentRoot from './useCurrentRoot';
-import useBottomTabIndex from './useBottomTabIndex';
+import useBottomTabIndex, { useIsInShownTab } from './useBottomTabIndex';
 import {
   consumePaneApplyIntent,
   resolvePaneBackAction,
@@ -880,6 +880,7 @@ function WideTripleSplitView({
     [outerOptimized, detailNavigator, middleSelect]
   );
 
+  const isInShownTab = useIsInShownTab(mainNavigator);
   // Android hardware back: pop detail first, then middle, then defer.
   React.useEffect(() => {
     if (Platform.OS !== 'android') {
@@ -888,6 +889,9 @@ function WideTripleSplitView({
     const subscription = BackHandler.addEventListener(
       'hardwareBackPress',
       () => {
+        if (!isInShownTab()) {
+          return false;
+        }
         // URL-driven mode: selections live on the MAIN navigator's history, so
         // step IT back (the panes re-derive from the URL). Popping the panes
         // directly would just be undone by the URL-mirror effect.
@@ -928,6 +932,7 @@ function WideTripleSplitView({
     );
     return () => subscription.remove();
   }, [
+    isInShownTab,
     detailNavigator,
     middleNavigator,
     urlDriven,

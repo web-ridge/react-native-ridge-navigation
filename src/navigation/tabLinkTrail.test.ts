@@ -1,5 +1,5 @@
 import { deepLinkPath } from '../url';
-import { isLinkIntoTab, tabLinkTrail } from './tabLinkTrail';
+import { isLinkIntoTab, tabLinkTrail, tabPushTrail } from './tabLinkTrail';
 
 jest.mock('expo-linking', () => ({
   getInitialURL: () => Promise.resolve(null),
@@ -63,5 +63,30 @@ describe('tabLinkTrail', () => {
       throw new Error('The Url is invalid');
     };
     expect(tabLinkTrail(unknown, 'app/more')).toEqual([]);
+  });
+});
+
+describe('tabPushTrail', () => {
+  const tab = { key: 'app/more', data: {} };
+  const item = { key: 'app/more/item/:id', data: { id: '1' } };
+
+  it.each([
+    ['on top of the tab', [tab], [tab, item]],
+    [
+      'on top of a screen that was open there',
+      [tab, { key: 'app/more/form', data: {} }],
+      [tab, { key: 'app/more/form', data: {} }, item],
+    ],
+    ['once when it is already open', [tab, item], [tab, item]],
+  ])('puts a screen %s', (_, stack, expected) => {
+    expect(tabPushTrail(stack, 'app/more', item.key, { id: '1' })).toEqual(
+      expected
+    );
+  });
+
+  it("returns to the start for the tab's own screen", () => {
+    expect(
+      tabPushTrail([tab, item], 'app/more', 'app/more', { tab: 'a' })
+    ).toEqual([{ key: 'app/more', data: { tab: 'a' } }]);
   });
 });

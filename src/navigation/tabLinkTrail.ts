@@ -1,4 +1,4 @@
-type Step = { key: string; data?: any };
+export type Step = { key: string; data?: any };
 
 type ParsedLink = {
   state: { key: string };
@@ -36,4 +36,33 @@ export function tabLinkTrail(
     { key: state.key, data },
   ];
   return steps.filter(({ key }) => key !== tabKey);
+}
+
+function isSameScreen(step: Step, key: string, params: any) {
+  return (
+    step.key === key &&
+    Object.entries(params ?? {}).every(
+      ([name, value]) => String(step.data?.[name]) === String(value)
+    )
+  );
+}
+
+/**
+ * What a push into another tab leaves on that tab's stack. The tab's own screen
+ * is a return to its start; any other screen goes on top of what was open
+ * there, unless it is what was open there.
+ */
+export function tabPushTrail(
+  stack: Step[],
+  tabKey: string,
+  screenKey: string,
+  params: any
+): Step[] {
+  if (screenKey === tabKey) {
+    return [{ key: tabKey, data: params }];
+  }
+  const top = stack[stack.length - 1];
+  return top && isSameScreen(top, screenKey, params)
+    ? stack
+    : [...stack, { key: screenKey, data: params }];
 }
